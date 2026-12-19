@@ -279,7 +279,7 @@
       <h1 id="overlayTitle">PONG 1972 EX</h1>
       <p id="overlaySub">按 <strong>Space</strong> 或點擊畫面開始</p>
       <p id="overlayCtrl">1P (左): 滑鼠上下 / W, S / GP1 &nbsp;|&nbsp; 2P (右): ↑, ↓ / GP2</p>
-      <p id="overlayTip1" style="color:#ff8a65; margin-top:8px;">🔥 擦邊與快速切球：火焰弧線 &nbsp;|&nbsp; ⚡ 15% 閃電球：電暈對手 2~5 秒</p>
+      <p id="overlayTip1" style="color:#ff8a65; margin-top:8px;">🔥 擦邊與快速切球：火焰弧線 &nbsp;|&nbsp; ⚡ 15% 閃電球：電暈對手 1.5~3.5 秒</p>
       <p id="overlayTip2" style="color:#e040fb;">✦ 滿 100% 力氣：下次擊球放出「變幻球」（可疊加閃電波幅漸增 +10%）！</p>
     </div>
   </div>
@@ -379,7 +379,7 @@
           paused: "已暫停", pauseSub: "按 <strong>Space</strong> 或點擊繼續",
           replaySub: "按 <strong>Space</strong> 或 <strong>R</strong> 再玩一局",
           ctrl: "1P (左): 滑鼠上下 / W, S / GP1  |  2P (右): ↑, ↓ / GP2",
-          tip1: "🔥 擦邊與快速切球：火焰弧線  |  ⚡ 15% 閃電球：電暈對手 2~5 秒",
+          tip1: "🔥 擦邊與快速切球：火焰弧線  |  ⚡ 15% 閃電球：電暈對手 1.5~3.5 秒",
           tip2: "✦ 滿 100% 力氣：下次擊球放出「變幻球」（可疊加閃電波幅漸增 +10%）！",
           footer: "提示：失分方獲得發球權（Space 暫停 / M 靜音 / R 重置）",
           hudSpeed: "球速", hudSpin: "旋轉", hudFire: "火焰", hudPower: "力氣",
@@ -388,7 +388,7 @@
           helpItems: [
             "<strong>操作方式</strong>：1P（左）使用滑鼠上下移動、鍵盤 W/S 或 Gamepad 1；2P（右）使用 ↑/↓ 或 Gamepad 2。",
             "<strong>擦邊與火焰球</strong>：擊中球拍上下邊緣或快速揮拍切球會產生強烈旋轉弧線並點燃火焰。撞牆會降溫，對手反向切球可抵消旋轉。",
-            "<strong>閃電球 (15%)</strong>：每次擊球有 15% 機率帶電，對方接到會被電暈 2~5 秒隨機。",
+            "<strong>閃電球 (15%)</strong>：每次擊球有 15% 機率帶電，對方接到會被電暈 1.5~3.5 秒隨機（球速越高減短越多）。",
             "<strong>變幻球（原 Zig-Zag）</strong>：每擋一次球隨機增加 10%~20% 力氣，滿 100% 下次擊球會放出之字形「變幻球」。反彈角度依接觸點在 -45° ~ +45° 間變化；擋到變化球時幅度更大，擋到會解除。",
             "<strong>閃電 + 變幻球疊加</strong>：變幻球也有 15% 機率同時帶電！此時之字形波幅會在飛行中漸漸放大，最多增加 10%。"
           ]
@@ -402,7 +402,7 @@
           paused: "PAUSED", pauseSub: "Press <strong>Space</strong> or click to resume",
           replaySub: "Press <strong>Space</strong> or <strong>R</strong> to play again",
           ctrl: "1P (L): Mouse / W, S / GP1  |  2P (R): ↑, ↓ / GP2",
-          tip1: "🔥 Edge & Fast Slice: Fire Curve  |  ⚡ 15% Lightning: Stun 2–5s",
+          tip1: "🔥 Edge & Fast Slice: Fire Curve  |  ⚡ 15% Lightning: Stun 1.5–3.5s",
           tip2: "✦ 100% Power: Unleash 'Phantom Ball' (stacks w/ Lightning: +10% amp)!",
           footer: "Tip: Conceding player serves (Space Pause / M Mute / R Reset)",
           hudSpeed: "Speed", hudSpin: "Spin", hudFire: "Fire", hudPower: "Power",
@@ -411,7 +411,7 @@
           helpItems: [
             "<strong>Controls</strong>: 1P (Left) uses Mouse, W/S, or Gamepad 1; 2P (Right) uses ↑/↓ or Gamepad 2.",
             "<strong>Fire & Spin</strong>: Edge hits or fast slices add Magnus curve and ignite fire. Wall bounces cool it down; counter-slices cancel spin.",
-            "<strong>Lightning Ball (15%)</strong>: 15% chance on any hit to electrify the ball. Opponents hit by it are stunned for 2–5 seconds.",
+            "<strong>Lightning Ball (15%)</strong>: 15% chance on any hit to electrify the ball. Opponents hit by it are stunned for 1.5–3.5 seconds (shorter at higher ball speed).",
             "<strong>Phantom Ball</strong>: Blocking charges 10%–20% power. At 100%, your next hit launches a zig-zag Phantom Ball (-45° to +45° angle). Stronger amplitude when returning a curve ball.",
             "<strong>Lightning + Phantom Combo</strong>: Phantom Ball can also trigger Lightning (15%)! Its zig-zag amplitude gradually grows up to +10% in flight."
           ]
@@ -425,7 +425,7 @@
           paused: "PAUSE", pauseSub: "Appuyez sur <strong>Space</strong> pour reprendre",
           replaySub: "Appuyez sur <strong>Space</strong> ou <strong>R</strong> pour rejouer",
           ctrl: "1J (G): Souris / W, S / GP1  |  2J (D): ↑, ↓ / GP2",
-          tip1: "🔥 Effet & Coupe: Feu  |  ⚡ 15% Foudre: Étourdit 2–5s",
+          tip1: "🔥 Effet & Coupe: Feu  |  ⚡ 15% Foudre: Étourdit 1.5–3.5s",
           tip2: "✦ 100% Force: Balle Fantôme (+10% amplitude avec Foudre) !",
           footer: "Astuce: Le perdant sert (Space Pause / M Muet / R Reset)",
           hudSpeed: "Vitesse", hudSpin: "Effet", hudFire: "Feu", hudPower: "Force",
@@ -434,7 +434,7 @@
           helpItems: [
             "<strong>Contrôles</strong> : 1J (Gauche) Souris, W/S ou GP1 ; 2J (Droite) ↑/↓ ou GP2.",
             "<strong>Feu & Effet</strong> : Frapper sur les bords ou couper vite crée une courbe enflammée.",
-            "<strong>Foudre (15%)</strong> : Étourdit l'adversaire pendant 2 à 5 secondes.",
+            "<strong>Foudre (15%)</strong> : Étourdit l'adversaire pendant 1.5 à 3.5 secondes.",
             "<strong>Balle Fantôme</strong> : Chaque blocage donne 10–20% de force. À 100%, la balle part en zigzag (-45° à +45°).",
             "<strong>Combo Foudre + Fantôme</strong> : Possible simultanément ! L'amplitude augmente progressivement jusqu'à +10%."
           ]
@@ -448,7 +448,7 @@
           paused: "一時停止", pauseSub: "<strong>Space</strong> キーまたはクリックで再開",
           replaySub: "<strong>Space</strong> または <strong>R</strong> でもう一度プレイ",
           ctrl: "1P (左): マウス / W, S / GP1  |  2P (右): ↑, ↓ / GP2",
-          tip1: "🔥 エッジ＆高速カット: 炎カーブ  |  ⚡ 15% 雷球: 2〜5秒スタン",
+          tip1: "🔥 エッジ＆高速カット: 炎カーブ  |  ⚡ 15% 雷球: 1.5〜3.5秒スタン",
           tip2: "✦ パワー100%: 「幻影球」（雷と同時で振幅が最大+10%増加）！",
           footer: "ヒント：失点側がサーブ（Space 停止 / M 消音 / R リセット）",
           hudSpeed: "速度", hudSpin: "回転", hudFire: "炎", hudPower: "力",
@@ -457,7 +457,7 @@
           helpItems: [
             "<strong>操作方法</strong>：1P（左）はマウス上下・W/S・GP1。2P（右）は↑/↓・GP2。",
             "<strong>炎＆回転</strong>：端で打つ・素早く切ると炎をまとったカーブになります。",
-            "<strong>雷球 (15%)</strong>：相手が受けると2〜5秒間しびれて動けなくなります。",
+            "<strong>雷球 (15%)</strong>：相手が受けると1.5〜3.5秒間しびれて動けなくなります。",
             "<strong>幻影球</strong>：ブロックごとに10〜20%チャージ。100%でジグザグ軌道（-45°〜+45°）を放ちます。",
             "<strong>雷＋幻影球</strong>：同時発生あり！飛行中に振幅が徐々に拡大し、最大+10%になります。"
           ]
@@ -471,7 +471,7 @@
           paused: "PAUSA", pauseSub: "Premi <strong>Space</strong> per riprendere",
           replaySub: "Premi <strong>Space</strong> o <strong>R</strong> per rigiocare",
           ctrl: "1G (S): Mouse / W, S / GP1  |  2G (D): ↑, ↓ / GP2",
-          tip1: "🔥 Bordo & Taglio: Fuoco  |  ⚡ 15% Fulmine: Stordisce 2–5s",
+          tip1: "🔥 Bordo & Taglio: Fuoco  |  ⚡ 15% Fulmine: Stordisce 1.5–3.5s",
           tip2: "✦ 100% Forza: Palla Fantasma (con Fulmine: ampiezza +10%)!",
           footer: "Suggerimento: Chi subisce punto batte (Space Pausa / M Muto / R Reset)",
           hudSpeed: "Vel", hudSpin: "Eff", hudFire: "Fuoco", hudPower: "Forza",
@@ -480,7 +480,7 @@
           helpItems: [
             "<strong>Comandi</strong>: 1G (Sinistra) Mouse, W/S o GP1; 2G (Destra) ↑/↓ o GP2.",
             "<strong>Fuoco & Effetto</strong>: Colpi sui bordi o veloci creano curve infuocate.",
-            "<strong>Fulmine (15%)</strong>: Stordisce l'avversario per 2–5 secondi.",
+            "<strong>Fulmine (15%)</strong>: Stordisce l'avversario per 1.5–3.5 secondi.",
             "<strong>Palla Fantasma</strong>: Al 100% di carica parte a zigzag (-45° a +45°).",
             "<strong>Combo Fulmine + Fantasma</strong>: L'ampiezza cresce fino a +10% in volo."
           ]
@@ -494,7 +494,7 @@
           paused: "일시정지", pauseSub: "<strong>Space</strong> 또는 클릭하여 계속",
           replaySub: "<strong>Space</strong> 또는 <strong>R</strong>로 다시 시작",
           ctrl: "1P (좌): 마우스 / W, S / GP1  |  2P (우): ↑, ↓ / GP2",
-          tip1: "🔥 엣지＆커트: 화염 커브  |  ⚡ 15% 번개구: 2~5초 기절",
+          tip1: "🔥 엣지＆커트: 화염 커브  |  ⚡ 15% 번개구: 1.5~3.5초 기절",
           tip2: "✦ 파워 100%: 「환상구」(번개 중첩 시 진폭 최대 +10%)!",
           footer: "팁: 실점한 쪽이 서브 (Space 일시정지 / M 음소거 / R 초기화)",
           hudSpeed: "속도", hudSpin: "회전", hudFire: "화염", hudPower: "힘",
@@ -503,7 +503,7 @@
           helpItems: [
             "<strong>조작</strong>: 1P(좌) 마우스, W/S, GP1 / 2P(우) ↑/↓, GP2.",
             "<strong>화염 & 회전</strong>: 끝부분 타격이나 빠른 스윙으로 화염 커브 발생.",
-            "<strong>번개구 (15%)</strong>: 상대가 막으면 2~5초간 감전되어 기절합니다.",
+            "<strong>번개구 (15%)</strong>: 상대가 막으면 1.5~3.5초간 감전되어 기절합니다.",
             "<strong>환상구</strong>: 100% 충전 시 지그재그(-45°~+45°)로 날아갑니다.",
             "<strong>번개 + 환상구</strong>: 동시 발동 가능! 비행 중 진폭이 최대 +10% 커집니다."
           ]
@@ -517,7 +517,7 @@
           paused: "PAUSE", pauseSub: "<strong>Space</strong> drücken zum Fortfahren",
           replaySub: "<strong>Space</strong> oder <strong>R</strong> für neues Spiel",
           ctrl: "1S (L): Maus / W, S / GP1  |  2S (R): ↑, ↓ / GP2",
-          tip1: "🔥 Kante & Schnitt: Feuerkurve  |  ⚡ 15% Blitz: 2–5s betäubt",
+          tip1: "🔥 Kante & Schnitt: Feuerkurve  |  ⚡ 15% Blitz: 1.5–3.5s betäubt",
           tip2: "✦ 100% Kraft: Phantomball (mit Blitz: +10% Amplitude)!",
           footer: "Tipp: Verlierer schlägt auf (Space Pause / M Stumm / R Reset)",
           hudSpeed: "Tempo", hudSpin: "Spin", hudFire: "Feuer", hudPower: "Kraft",
@@ -526,7 +526,7 @@
           helpItems: [
             "<strong>Steuerung</strong>: 1S (Links) Maus, W/S oder GP1; 2S (Rechts) ↑/↓ oder GP2.",
             "<strong>Feuer & Spin</strong>: Kanten- oder schnelle Schnitte erzeugen Feuerkurven.",
-            "<strong>Blitzball (15%)</strong>: Betäubt den Gegner für 2–5 Sekunden.",
+            "<strong>Blitzball (15%)</strong>: Betäubt den Gegner für 1.5–3.5 Sekunden.",
             "<strong>Phantomball</strong>: Bei 100% Kraft fliegt der Ball im Zickzack (-45° bis +45°).",
             "<strong>Blitz + Phantom</strong>: Gleichzeitig möglich! Amplitude wächst bis +10%."
           ]
@@ -540,7 +540,7 @@
           paused: "PAUSA", pauseSub: "Pulsa <strong>Space</strong> para continuar",
           replaySub: "Pulsa <strong>Space</strong> o <strong>R</strong> para volver a jugar",
           ctrl: "1J (I): Ratón / W, S / GP1  |  2J (D): ↑, ↓ / GP2",
-          tip1: "🔥 Borde y Corte: Fuego  |  ⚡ 15% Rayo: Aturde 2–5s",
+          tip1: "🔥 Borde y Corte: Fuego  |  ⚡ 15% Rayo: Aturde 1.5–3.5s",
           tip2: "✦ 100% Fuerza: ¡Bola Fantasma (con Rayo: amplitud +10%)!",
           footer: "Tip: Quien recibe punto saca (Space Pausa / M Silencio / R Reset)",
           hudSpeed: "Vel", hudSpin: "Giro", hudFire: "Fuego", hudPower: "Fuerza",
@@ -549,7 +549,7 @@
           helpItems: [
             "<strong>Controles</strong>: 1J (Izq) Ratón, W/S o GP1; 2J (Der) ↑/↓ o GP2.",
             "<strong>Fuego y Giro</strong>: Golpes en el borde o cortes rápidos crean curvas en llamas.",
-            "<strong>Bola Rayo (15%)</strong>: Aturde al rival entre 2 y 5 segundos.",
+            "<strong>Bola Rayo (15%)</strong>: Aturde al rival entre 1.5 y 3.5 segundos.",
             "<strong>Bola Fantasma</strong>: Al 100% sale en zigzag (-45° a +45°).",
             "<strong>Combo Rayo + Fantasma</strong>: ¡Pueden combinarse! La amplitud sube hasta +10%."
           ]
@@ -626,7 +626,6 @@
         try {
           const now = audioCtx.currentTime;
           const dur = 0.85;
-          // 模擬群眾歡呼的寬頻噪音 + 帶通濾波掃頻
           const bufferSize = Math.floor(audioCtx.sampleRate * dur);
           const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
           const data = buffer.getChannelData(0);
@@ -653,7 +652,6 @@
           gain.connect(audioCtx.destination);
           noise.start(now);
 
-          // 疊加明亮的歡呼和弦
           [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
             setTimeout(() => playTone(freq, 0.22, "triangle", 0.06), idx * 45);
           });
@@ -667,7 +665,6 @@
         if (!audioCtx) return;
         try {
           const now = audioCtx.currentTime;
-          // 低頻衝擊波下潛
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = "sawtooth";
@@ -680,7 +677,6 @@
           osc.start(now);
           osc.stop(now + 0.4);
 
-          // 高頻破空噪音
           const bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
           const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
           const data = buffer.getChannelData(0);
@@ -732,6 +728,9 @@
       let currentRally = 0;
       let maxRally = 0;
       let maxSpeedMult = 1;
+      let bannerText = "";
+      let bannerColor = "#ffea00";
+      let bannerTimer = 0;
 
       const leftPaddle = {
         x: 40,
@@ -898,6 +897,8 @@
         currentRally = 0;
         maxRally = 0;
         maxSpeedMult = 1;
+        bannerText = "";
+        bannerTimer = 0;
         particles.length = 0;
         resetBall();
         overlayTitle.textContent = "PONG 1972 EX";
@@ -978,9 +979,8 @@
         let simVy = ball.vy;
         let simSpin = ball.spin * accuracy;
         const step = 0.025;
-        let safety = 0;
-
-        while (simX < targetX && safety < 140) {
+        let guard = 0;
+        while (simX < targetX && guard < 180) {
           simVy += simSpin * step;
           simX += simVx * step;
           simY += simVy * step;
@@ -993,22 +993,42 @@
             simVy = -Math.abs(simVy);
             simSpin *= -0.78;
           }
-          safety++;
+          guard++;
         }
         return simY;
       }
 
+      function showBanner(text, color, dur) {
+        bannerText = text;
+        bannerColor = color || "#ffea00";
+        bannerTimer = dur || 1.8;
+      }
+
       function checkWin() {
-        if (leftPaddle.score >= WIN_SCORE || rightPaddle.score >= WIN_SCORE) {
+        const s1 = leftPaddle.score;
+        const s2 = rightPaddle.score;
+        // Deuce 機制：需要達到 WIN_SCORE (11) 且領先對手至少 2 分
+        const won1 = s1 >= WIN_SCORE && (s1 - s2 >= 2);
+        const won2 = s2 >= WIN_SCORE && (s2 - s1 >= 2);
+
+        if (won1 || won2) {
           gameOver = true;
           gameOverAt = performance.now();
           running = false;
-          const winner = leftPaddle.score >= WIN_SCORE ? "PLAYER 1" : (isTwoPlayer ? "PLAYER 2" : "AI");
+          bannerTimer = 0;
+          const winner = won1 ? "PLAYER 1" : (isTwoPlayer ? "PLAYER 2" : "AI");
           overlayTitle.textContent = `${winner} WINS!`;
           const statsHtml = `<div style="margin:8px 0; color:#00e5ff; font-size:clamp(14px, 2vw, 18px);">MAX SPEED: <strong>${maxSpeedMult.toFixed(2)}x</strong> &nbsp;|&nbsp; MAX RALLY: <strong>${maxRally}</strong></div>`;
           overlaySub.innerHTML = statsHtml + I18N[currentLang].replaySub;
           overlay.classList.remove("hidden");
           return true;
+        }
+
+        // 檢查 Deuce 與 Game Point 提示字幕
+        if (s1 >= WIN_SCORE - 1 && s2 >= WIN_SCORE - 1 && s1 === s2) {
+          showBanner("DEUCE!", "#ffea00", 1.8);
+        } else if ((s1 >= WIN_SCORE - 1 && s1 - s2 >= 1) || (s2 >= WIN_SCORE - 1 && s2 - s1 >= 1)) {
+          showBanner("GAME POINT!", "#ff5722", 1.8);
         }
         return false;
       }
@@ -1119,12 +1139,14 @@
               ball.fireEnergy = Math.min(1.0, ball.fireEnergy + boost);
               shake = 10 + ball.fireEnergy * 6;
               hitStop = 0.032;
-              playFireSound(ball.fireEnergy);
+              playFireSound(ball.fireEnergy + (ball.speedMult - 1) * 0.35);
               spawnParticles(ball.x, ball.y, 24, "fire", sideDir);
             } else {
               ball.fireEnergy = Math.max(0, ball.fireEnergy - 0.14);
               shake = 4;
-              playTone(sideDir === 1 ? 480 : 420, 0.07, "square", 0.11);
+              // 擋球音高隨球速加快而升高
+              const pitch = (sideDir === 1 ? 480 : 420) * (1 + (ball.speedMult - 1) * 0.48);
+              playTone(Math.min(1600, pitch), 0.07, "square", 0.11);
               spawnParticles(ball.x, ball.y, 10, ball.fireEnergy > 0.05 ? "fire" : "normal", sideDir);
             }
           }
@@ -1374,7 +1396,7 @@
         leftPaddle.flash = Math.max(0, leftPaddle.flash - dt * 5);
         rightPaddle.flash = Math.max(0, rightPaddle.flash - dt * 5);
         shake = Math.max(0, shake - dt * 35);
-
+        if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
           pt.x += pt.vx * dt;
@@ -1563,6 +1585,23 @@
           ctx.beginPath();
           ctx.arc(0, 0, ball.r + 7, 0, Math.PI * 1.1);
           ctx.stroke();
+          ctx.restore();
+        }
+
+        // Game Point / DEUCE 彈出字幕
+        if (bannerTimer > 0 && bannerText) {
+          const alpha = bannerTimer < 0.5 ? (bannerTimer / 0.5) : 1;
+          const scale = bannerTimer > 1.55 ? (1 + (bannerTimer - 1.55) * 1.2) : 1;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(W / 2, H * 0.3);
+          ctx.scale(scale, scale);
+          ctx.font = "bold 64px 'Courier New', monospace";
+          ctx.textAlign = "center";
+          ctx.shadowBlur = 26;
+          ctx.shadowColor = bannerColor;
+          ctx.fillStyle = bannerColor;
+          ctx.fillText(bannerText, 0, 0);
           ctx.restore();
         }
 
