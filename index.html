@@ -1,0 +1,1695 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PONG 1972 EX - Fire, Lightning & Phantom Edition</title>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    :root {
+      --bg: #050508;
+      --neon: #f0f4f8;
+      --fire: #ff5722;
+      --accent: #00e5ff;
+      --gp-on: #00e676;
+      --electric: #ffea00;
+      --zigzag: #e040fb;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #111622 0%, var(--bg) 75%);
+      color: var(--neon);
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      padding: 12px;
+    }
+    .header {
+      width: min(96vw, 1040px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: bold;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+    }
+    .gp-badges {
+      display: flex;
+      gap: 6px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .badge.connected {
+      border-color: var(--gp-on);
+      color: var(--gp-on);
+      background: rgba(0, 230, 118, 0.12);
+      box-shadow: 0 0 8px rgba(0, 230, 118, 0.35);
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.hidden {
+      display: none;
+    }
+    .modal-card {
+      width: min(94vw, 620px);
+      max-height: 85vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 2px solid rgba(0, 229, 255, 0.45);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 0 36px rgba(0, 229, 255, 0.18);
+      color: #e2e8f0;
+      line-height: 1.65;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--accent);
+      letter-spacing: 1px;
+    }
+    .modal-card ul {
+      padding-left: 20px;
+      margin: 8px 0 0;
+    }
+    .modal-card li {
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    button, select {
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: 0.15s;
+    }
+    button:hover, select:hover, select:focus {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: var(--accent);
+    }
+    select option {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    button.active {
+      background: rgba(0, 229, 255, 0.2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    select:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: min(96vw, 1040px);
+      aspect-ratio: 16 / 9;
+      border: 3px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.85), 0 0 22px rgba(0, 229, 255, 0.12);
+      overflow: hidden;
+      background: #06080d;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 8, 15, 0.72);
+      pointer-events: none;
+      text-align: center;
+      padding: 20px;
+      transition: opacity 0.2s;
+    }
+    .overlay.hidden { opacity: 0; }
+    .overlay h1 {
+      font-size: clamp(28px, 5vw, 52px);
+      margin: 0 0 12px;
+      letter-spacing: 6px;
+      text-shadow: 0 0 18px rgba(255, 87, 34, 0.85);
+    }
+    .overlay p {
+      font-size: clamp(12px, 1.8vw, 16px);
+      margin: 4px 0;
+      color: #cbd5e1;
+    }
+    .footer {
+      width: min(96vw, 1040px);
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    .stats {
+      font-weight: bold;
+      color: #e2e8f0;
+    }
+    .fire-text { color: #ff7043; text-shadow: 0 0 8px rgba(255, 87, 34, 0.7); }
+    .elec-text { color: #ffea00; text-shadow: 0 0 8px rgba(255, 234, 0, 0.8); }
+    .zig-text  { color: #e040fb; text-shadow: 0 0 8px rgba(224, 64, 251, 0.8); }
+
+    /* 手機橫向模式：隱藏選單與頁尾，只顯示滿版遊戲畫面 */
+    @media (max-height: 520px) and (orientation: landscape) {
+      body {
+        padding: 0;
+        overflow: hidden;
+      }
+      .header, .footer {
+        display: none !important;
+      }
+      .canvas-wrap {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        border: none;
+        border-radius: 0;
+        aspect-ratio: auto;
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title-group">
+      <div class="title">PONG 1972 <span style="color:#ff5722;">EX</span></div>
+      <div class="gp-badges">
+        <span id="badgeGP1" class="badge">GP1 未連線</span>
+        <span id="badgeGP2" class="badge">GP2 未連線</span>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="btnMode1P" class="active">1P vs AI</button>
+      <button id="btnMode2P">2P 雙人</button>
+      <button id="btnOnline">連線對打</button>
+      <select id="aiDifficulty" title="AI 難度">
+        <option value="easy">AI: 簡單</option>
+        <option value="normal" selected>AI: 普通</option>
+        <option value="hard">AI: 困難</option>
+        <option value="insane">AI: 地獄</option>
+      </select>
+      <select id="langSelect" title="Language">
+        <option value="zh" selected>中文</option>
+        <option value="en">English</option>
+        <option value="fr">Français</option>
+        <option value="ja">日本語</option>
+        <option value="it">Italiano</option>
+        <option value="ko">한국어</option>
+        <option value="de">Deutsch</option>
+        <option value="es">Español</option>
+      </select>
+      <button id="btnHelp">說明</button>
+      <button id="btnSound">音效：開</button>
+      <button id="btnReset">重新開始 (R)</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
+    <div id="overlay" class="overlay">
+      <h1 id="overlayTitle">PONG 1972 EX</h1>
+      <p id="overlaySub">按 <strong>Space</strong> 或點擊畫面開始</p>
+      <p id="overlayCtrl">1P (左): 滑鼠上下 / W, S / GP1 &nbsp;|&nbsp; 2P (右): ↑, ↓ / GP2</p>
+      <p id="overlayTip1" style="color:#ff8a65; margin-top:8px;">🔥 擦邊與快速切球：火焰弧線 &nbsp;|&nbsp; ⚡ 15% 閃電球：電暈對手 2~5 秒</p>
+      <p id="overlayTip2" style="color:#e040fb;">✦ 滿 100% 力氣：下次擊球放出「變幻球」（可疊加閃電波幅漸增 +10%）！</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="footerHint">提示：失分方獲得發球權（Space 暫停 / M 靜音 / R 重置）</span>
+    <span id="speedInfo" class="stats">球速: 1.00x | 旋轉: 0 | 火焰: 0% | 力氣: 0% / 0%</span>
+  </div>
+
+  <!-- 說明頁 Modal -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="helpTitle">遊戲說明</h2>
+        <button id="btnCloseHelp">關閉</button>
+      </div>
+      <div id="helpContent"></div>
+    </div>
+  </div>
+
+  <!-- 連線對打 Modal -->
+  <div id="onlineModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <h2>連線對打 (WebRTC)</h2>
+        <button id="btnCloseOnline">關閉</button>
+      </div>
+      <p style="font-size:13px; color:#cbd5e1; margin-top:0;">
+        * 網頁瀏覽器不支援手機間直接藍牙對打，因此採用免伺服器的 WebRTC 點對點連線。<br>
+        * <strong>雙方都會在自己畫面的「左邊」控制球拍</strong>（客機自動鏡像翻轉）。
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button id="btnHostRoom" class="active">建立房間</button>
+        <button id="btnDisconnectOnline">斷開連線</button>
+      </div>
+      <div id="hostInfo" style="display:none; margin-bottom:12px; padding:10px; background:rgba(0,0,0,0.35); border-radius:8px;">
+        <div style="font-size:13px; margin-bottom:6px;">房間代碼：<strong id="myRoomId" style="color:#00e5ff;">---</strong></div>
+        <button id="btnCopyLink">複製邀請連結</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; margin-top:8px;">
+        <input id="joinRoomInput" type="text" placeholder="輸入朋友的房間代碼" style="flex:1; padding:6px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.25); background:#020617; color:#fff; font-family:inherit; font-size:13px;" />
+        <button id="btnJoinRoom">加入</button>
+      </div>
+      <div id="onlineStatus" style="margin-top:12px; font-size:13px; color:#ffea00;">狀態：未連線</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("game");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlaySub = document.getElementById("overlaySub");
+      const speedInfo = document.getElementById("speedInfo");
+      const badgeGP1 = document.getElementById("badgeGP1");
+      const badgeGP2 = document.getElementById("badgeGP2");
+
+      const btnMode1P = document.getElementById("btnMode1P");
+      const btnMode2P = document.getElementById("btnMode2P");
+      const btnOnline = document.getElementById("btnOnline");
+      const onlineModal = document.getElementById("onlineModal");
+      const btnCloseOnline = document.getElementById("btnCloseOnline");
+      const btnHostRoom = document.getElementById("btnHostRoom");
+      const btnJoinRoom = document.getElementById("btnJoinRoom");
+      const btnDisconnectOnline = document.getElementById("btnDisconnectOnline");
+      const btnCopyLink = document.getElementById("btnCopyLink");
+      const hostInfo = document.getElementById("hostInfo");
+      const myRoomId = document.getElementById("myRoomId");
+      const joinRoomInput = document.getElementById("joinRoomInput");
+      const onlineStatus = document.getElementById("onlineStatus");
+      const aiDifficultySelect = document.getElementById("aiDifficulty");
+      const langSelect = document.getElementById("langSelect");
+      const btnHelp = document.getElementById("btnHelp");
+      const btnCloseHelp = document.getElementById("btnCloseHelp");
+      const helpModal = document.getElementById("helpModal");
+      const helpTitle = document.getElementById("helpTitle");
+      const helpContent = document.getElementById("helpContent");
+      const overlayCtrl = document.getElementById("overlayCtrl");
+      const overlayTip1 = document.getElementById("overlayTip1");
+      const overlayTip2 = document.getElementById("overlayTip2");
+      const footerHint = document.getElementById("footerHint");
+      const btnSound = document.getElementById("btnSound");
+      const btnReset = document.getElementById("btnReset");
+
+      // 8 國語言包
+      const I18N = {
+        zh: {
+          mode1P: "1P vs AI", mode2P: "2P 雙人",
+          aiEasy: "AI: 簡單", aiNormal: "AI: 普通", aiHard: "AI: 困難", aiInsane: "AI: 地獄",
+          help: "說明", close: "關閉", soundOn: "音效：開", soundOff: "音效：關", reset: "重新開始 (R)",
+          gpOn: "已連線", gpOff: "未連線",
+          startSub: "按 <strong>Space</strong> 或點擊畫面開始",
+          paused: "已暫停", pauseSub: "按 <strong>Space</strong> 或點擊繼續",
+          replaySub: "按 <strong>Space</strong> 或 <strong>R</strong> 再玩一局",
+          ctrl: "1P (左): 滑鼠上下 / W, S / GP1  |  2P (右): ↑, ↓ / GP2",
+          tip1: "🔥 擦邊與快速切球：火焰弧線  |  ⚡ 15% 閃電球：電暈對手 2~5 秒",
+          tip2: "✦ 滿 100% 力氣：下次擊球放出「變幻球」（可疊加閃電波幅漸增 +10%）！",
+          footer: "提示：失分方獲得發球權（Space 暫停 / M 靜音 / R 重置）",
+          hudSpeed: "球速", hudSpin: "旋轉", hudFire: "火焰", hudPower: "力氣",
+          phantom: "變幻球", lightning: "閃電",
+          helpTitle: "遊戲說明 — 變幻球與特效",
+          helpItems: [
+            "<strong>操作方式</strong>：1P（左）使用滑鼠上下移動、鍵盤 W/S 或 Gamepad 1；2P（右）使用 ↑/↓ 或 Gamepad 2。",
+            "<strong>擦邊與火焰球</strong>：擊中球拍上下邊緣或快速揮拍切球會產生強烈旋轉弧線並點燃火焰。撞牆會降溫，對手反向切球可抵消旋轉。",
+            "<strong>閃電球 (15%)</strong>：每次擊球有 15% 機率帶電，對方接到會被電暈 2~5 秒隨機。",
+            "<strong>變幻球（原 Zig-Zag）</strong>：每擋一次球隨機增加 10%~20% 力氣，滿 100% 下次擊球會放出之字形「變幻球」。反彈角度依接觸點在 -45° ~ +45° 間變化；擋到變化球時幅度更大，擋到會解除。",
+            "<strong>閃電 + 變幻球疊加</strong>：變幻球也有 15% 機率同時帶電！此時之字形波幅會在飛行中漸漸放大，最多增加 10%。"
+          ]
+        },
+        en: {
+          mode1P: "1P vs AI", mode2P: "2P Local",
+          aiEasy: "AI: Easy", aiNormal: "AI: Normal", aiHard: "AI: Hard", aiInsane: "AI: Insane",
+          help: "Help", close: "Close", soundOn: "Sound: ON", soundOff: "Sound: OFF", reset: "Reset (R)",
+          gpOn: "Connected", gpOff: "Offline",
+          startSub: "Press <strong>Space</strong> or click to start",
+          paused: "PAUSED", pauseSub: "Press <strong>Space</strong> or click to resume",
+          replaySub: "Press <strong>Space</strong> or <strong>R</strong> to play again",
+          ctrl: "1P (L): Mouse / W, S / GP1  |  2P (R): ↑, ↓ / GP2",
+          tip1: "🔥 Edge & Fast Slice: Fire Curve  |  ⚡ 15% Lightning: Stun 2–5s",
+          tip2: "✦ 100% Power: Unleash 'Phantom Ball' (stacks w/ Lightning: +10% amp)!",
+          footer: "Tip: Conceding player serves (Space Pause / M Mute / R Reset)",
+          hudSpeed: "Speed", hudSpin: "Spin", hudFire: "Fire", hudPower: "Power",
+          phantom: "PHANTOM", lightning: "LIGHTNING",
+          helpTitle: "How to Play — Phantom & FX",
+          helpItems: [
+            "<strong>Controls</strong>: 1P (Left) uses Mouse, W/S, or Gamepad 1; 2P (Right) uses ↑/↓ or Gamepad 2.",
+            "<strong>Fire & Spin</strong>: Edge hits or fast slices add Magnus curve and ignite fire. Wall bounces cool it down; counter-slices cancel spin.",
+            "<strong>Lightning Ball (15%)</strong>: 15% chance on any hit to electrify the ball. Opponents hit by it are stunned for 2–5 seconds.",
+            "<strong>Phantom Ball</strong>: Blocking charges 10%–20% power. At 100%, your next hit launches a zig-zag Phantom Ball (-45° to +45° angle). Stronger amplitude when returning a curve ball.",
+            "<strong>Lightning + Phantom Combo</strong>: Phantom Ball can also trigger Lightning (15%)! Its zig-zag amplitude gradually grows up to +10% in flight."
+          ]
+        },
+        fr: {
+          mode1P: "1J vs IA", mode2P: "2J Local",
+          aiEasy: "IA: Facile", aiNormal: "IA: Normal", aiHard: "IA: Difficile", aiInsane: "IA: Enfer",
+          help: "Aide", close: "Fermer", soundOn: "Son: OUI", soundOff: "Son: NON", reset: "Recommencer (R)",
+          gpOn: "Connecté", gpOff: "Déconnecté",
+          startSub: "Appuyez sur <strong>Space</strong> ou cliquez pour jouer",
+          paused: "PAUSE", pauseSub: "Appuyez sur <strong>Space</strong> pour reprendre",
+          replaySub: "Appuyez sur <strong>Space</strong> ou <strong>R</strong> pour rejouer",
+          ctrl: "1J (G): Souris / W, S / GP1  |  2J (D): ↑, ↓ / GP2",
+          tip1: "🔥 Effet & Coupe: Feu  |  ⚡ 15% Foudre: Étourdit 2–5s",
+          tip2: "✦ 100% Force: Balle Fantôme (+10% amplitude avec Foudre) !",
+          footer: "Astuce: Le perdant sert (Space Pause / M Muet / R Reset)",
+          hudSpeed: "Vitesse", hudSpin: "Effet", hudFire: "Feu", hudPower: "Force",
+          phantom: "FANTÔME", lightning: "FOUDRE",
+          helpTitle: "Règles du jeu — Balle Fantôme",
+          helpItems: [
+            "<strong>Contrôles</strong> : 1J (Gauche) Souris, W/S ou GP1 ; 2J (Droite) ↑/↓ ou GP2.",
+            "<strong>Feu & Effet</strong> : Frapper sur les bords ou couper vite crée une courbe enflammée.",
+            "<strong>Foudre (15%)</strong> : Étourdit l'adversaire pendant 2 à 5 secondes.",
+            "<strong>Balle Fantôme</strong> : Chaque blocage donne 10–20% de force. À 100%, la balle part en zigzag (-45° à +45°).",
+            "<strong>Combo Foudre + Fantôme</strong> : Possible simultanément ! L'amplitude augmente progressivement jusqu'à +10%."
+          ]
+        },
+        ja: {
+          mode1P: "1P vs AI", mode2P: "2P 対戦",
+          aiEasy: "AI: 簡単", aiNormal: "AI: 普通", aiHard: "AI: 難しい", aiInsane: "AI: 地獄",
+          help: "説明", close: "閉じる", soundOn: "音: ON", soundOff: "音: OFF", reset: "リセット (R)",
+          gpOn: "接続中", gpOff: "未接続",
+          startSub: "<strong>Space</strong> キーまたはクリックで開始",
+          paused: "一時停止", pauseSub: "<strong>Space</strong> キーまたはクリックで再開",
+          replaySub: "<strong>Space</strong> または <strong>R</strong> でもう一度プレイ",
+          ctrl: "1P (左): マウス / W, S / GP1  |  2P (右): ↑, ↓ / GP2",
+          tip1: "🔥 エッジ＆高速カット: 炎カーブ  |  ⚡ 15% 雷球: 2〜5秒スタン",
+          tip2: "✦ パワー100%: 「幻影球」（雷と同時で振幅が最大+10%増加）！",
+          footer: "ヒント：失点側がサーブ（Space 停止 / M 消音 / R リセット）",
+          hudSpeed: "速度", hudSpin: "回転", hudFire: "炎", hudPower: "力",
+          phantom: "幻影球", lightning: "雷",
+          helpTitle: "ゲーム説明 — 幻影球とエフェクト",
+          helpItems: [
+            "<strong>操作方法</strong>：1P（左）はマウス上下・W/S・GP1。2P（右）は↑/↓・GP2。",
+            "<strong>炎＆回転</strong>：端で打つ・素早く切ると炎をまとったカーブになります。",
+            "<strong>雷球 (15%)</strong>：相手が受けると2〜5秒間しびれて動けなくなります。",
+            "<strong>幻影球</strong>：ブロックごとに10〜20%チャージ。100%でジグザグ軌道（-45°〜+45°）を放ちます。",
+            "<strong>雷＋幻影球</strong>：同時発生あり！飛行中に振幅が徐々に拡大し、最大+10%になります。"
+          ]
+        },
+        it: {
+          mode1P: "1G vs IA", mode2P: "2G Locale",
+          aiEasy: "IA: Facile", aiNormal: "IA: Normale", aiHard: "IA: Difficile", aiInsane: "IA: Inferno",
+          help: "Guida", close: "Chiudi", soundOn: "Audio: ON", soundOff: "Audio: OFF", reset: "Riavvia (R)",
+          gpOn: "Connesso", gpOff: "Offline",
+          startSub: "Premi <strong>Space</strong> o clicca per iniziare",
+          paused: "PAUSA", pauseSub: "Premi <strong>Space</strong> per riprendere",
+          replaySub: "Premi <strong>Space</strong> o <strong>R</strong> per rigiocare",
+          ctrl: "1G (S): Mouse / W, S / GP1  |  2G (D): ↑, ↓ / GP2",
+          tip1: "🔥 Bordo & Taglio: Fuoco  |  ⚡ 15% Fulmine: Stordisce 2–5s",
+          tip2: "✦ 100% Forza: Palla Fantasma (con Fulmine: ampiezza +10%)!",
+          footer: "Suggerimento: Chi subisce punto batte (Space Pausa / M Muto / R Reset)",
+          hudSpeed: "Vel", hudSpin: "Eff", hudFire: "Fuoco", hudPower: "Forza",
+          phantom: "FANTASMA", lightning: "FULMINE",
+          helpTitle: "Istruzioni — Palla Fantasma",
+          helpItems: [
+            "<strong>Comandi</strong>: 1G (Sinistra) Mouse, W/S o GP1; 2G (Destra) ↑/↓ o GP2.",
+            "<strong>Fuoco & Effetto</strong>: Colpi sui bordi o veloci creano curve infuocate.",
+            "<strong>Fulmine (15%)</strong>: Stordisce l'avversario per 2–5 secondi.",
+            "<strong>Palla Fantasma</strong>: Al 100% di carica parte a zigzag (-45° a +45°).",
+            "<strong>Combo Fulmine + Fantasma</strong>: L'ampiezza cresce fino a +10% in volo."
+          ]
+        },
+        ko: {
+          mode1P: "1P vs AI", mode2P: "2P 대전",
+          aiEasy: "AI: 쉬움", aiNormal: "AI: 보통", aiHard: "AI: 어려움", aiInsane: "AI: 지옥",
+          help: "설명", close: "닫기", soundOn: "소리: 켜짐", soundOff: "소리: 꺼짐", reset: "초기화 (R)",
+          gpOn: "연결됨", gpOff: "미연결",
+          startSub: "<strong>Space</strong> 또는 클릭하여 시작",
+          paused: "일시정지", pauseSub: "<strong>Space</strong> 또는 클릭하여 계속",
+          replaySub: "<strong>Space</strong> 또는 <strong>R</strong>로 다시 시작",
+          ctrl: "1P (좌): 마우스 / W, S / GP1  |  2P (우): ↑, ↓ / GP2",
+          tip1: "🔥 엣지＆커트: 화염 커브  |  ⚡ 15% 번개구: 2~5초 기절",
+          tip2: "✦ 파워 100%: 「환상구」(번개 중첩 시 진폭 최대 +10%)!",
+          footer: "팁: 실점한 쪽이 서브 (Space 일시정지 / M 음소거 / R 초기화)",
+          hudSpeed: "속도", hudSpin: "회전", hudFire: "화염", hudPower: "힘",
+          phantom: "환상구", lightning: "번개",
+          helpTitle: "게임 설명 — 환상구 및 특수 효과",
+          helpItems: [
+            "<strong>조작</strong>: 1P(좌) 마우스, W/S, GP1 / 2P(우) ↑/↓, GP2.",
+            "<strong>화염 & 회전</strong>: 끝부분 타격이나 빠른 스윙으로 화염 커브 발생.",
+            "<strong>번개구 (15%)</strong>: 상대가 막으면 2~5초간 감전되어 기절합니다.",
+            "<strong>환상구</strong>: 100% 충전 시 지그재그(-45°~+45°)로 날아갑니다.",
+            "<strong>번개 + 환상구</strong>: 동시 발동 가능! 비행 중 진폭이 최대 +10% 커집니다."
+          ]
+        },
+        de: {
+          mode1P: "1S vs KI", mode2P: "2S Lokal",
+          aiEasy: "KI: Leicht", aiNormal: "KI: Normal", aiHard: "KI: Schwer", aiInsane: "KI: Hölle",
+          help: "Hilfe", close: "Schließen", soundOn: "Ton: AN", soundOff: "Ton: AUS", reset: "Neustart (R)",
+          gpOn: "Verbunden", gpOff: "Getrennt",
+          startSub: "<strong>Space</strong> drücken oder klicken zum Start",
+          paused: "PAUSE", pauseSub: "<strong>Space</strong> drücken zum Fortfahren",
+          replaySub: "<strong>Space</strong> oder <strong>R</strong> für neues Spiel",
+          ctrl: "1S (L): Maus / W, S / GP1  |  2S (R): ↑, ↓ / GP2",
+          tip1: "🔥 Kante & Schnitt: Feuerkurve  |  ⚡ 15% Blitz: 2–5s betäubt",
+          tip2: "✦ 100% Kraft: Phantomball (mit Blitz: +10% Amplitude)!",
+          footer: "Tipp: Verlierer schlägt auf (Space Pause / M Stumm / R Reset)",
+          hudSpeed: "Tempo", hudSpin: "Spin", hudFire: "Feuer", hudPower: "Kraft",
+          phantom: "PHANTOM", lightning: "BLITZ",
+          helpTitle: "Spielanleitung — Phantomball",
+          helpItems: [
+            "<strong>Steuerung</strong>: 1S (Links) Maus, W/S oder GP1; 2S (Rechts) ↑/↓ oder GP2.",
+            "<strong>Feuer & Spin</strong>: Kanten- oder schnelle Schnitte erzeugen Feuerkurven.",
+            "<strong>Blitzball (15%)</strong>: Betäubt den Gegner für 2–5 Sekunden.",
+            "<strong>Phantomball</strong>: Bei 100% Kraft fliegt der Ball im Zickzack (-45° bis +45°).",
+            "<strong>Blitz + Phantom</strong>: Gleichzeitig möglich! Amplitude wächst bis +10%."
+          ]
+        },
+        es: {
+          mode1P: "1J vs IA", mode2P: "2J Local",
+          aiEasy: "IA: Fácil", aiNormal: "IA: Normal", aiHard: "IA: Difícil", aiInsane: "IA: Infierno",
+          help: "Ayuda", close: "Cerrar", soundOn: "Sonido: SÍ", soundOff: "Sonido: NO", reset: "Reiniciar (R)",
+          gpOn: "Conectado", gpOff: "Desconectado",
+          startSub: "Pulsa <strong>Space</strong> o haz clic para empezar",
+          paused: "PAUSA", pauseSub: "Pulsa <strong>Space</strong> para continuar",
+          replaySub: "Pulsa <strong>Space</strong> o <strong>R</strong> para volver a jugar",
+          ctrl: "1J (I): Ratón / W, S / GP1  |  2J (D): ↑, ↓ / GP2",
+          tip1: "🔥 Borde y Corte: Fuego  |  ⚡ 15% Rayo: Aturde 2–5s",
+          tip2: "✦ 100% Fuerza: ¡Bola Fantasma (con Rayo: amplitud +10%)!",
+          footer: "Tip: Quien recibe punto saca (Space Pausa / M Silencio / R Reset)",
+          hudSpeed: "Vel", hudSpin: "Giro", hudFire: "Fuego", hudPower: "Fuerza",
+          phantom: "FANTASMA", lightning: "RAYO",
+          helpTitle: "Instrucciones — Bola Fantasma",
+          helpItems: [
+            "<strong>Controles</strong>: 1J (Izq) Ratón, W/S o GP1; 2J (Der) ↑/↓ o GP2.",
+            "<strong>Fuego y Giro</strong>: Golpes en el borde o cortes rápidos crean curvas en llamas.",
+            "<strong>Bola Rayo (15%)</strong>: Aturde al rival entre 2 y 5 segundos.",
+            "<strong>Bola Fantasma</strong>: Al 100% sale en zigzag (-45° a +45°).",
+            "<strong>Combo Rayo + Fantasma</strong>: ¡Pueden combinarse! La amplitud sube hasta +10%."
+          ]
+        }
+      };
+
+      // 音效系統 (Web Audio API)
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (err) {
+          // 忽略瀏覽器音訊初始化限制
+        }
+      }
+
+      function playTone(freq, dur, type, gainVal) {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || "square";
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(gainVal || 0.1, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.08));
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + (dur || 0.08));
+        } catch (err) {}
+      }
+
+      function playFireSound(energy) {
+        playTone(420 + energy * 300, 0.16, "sawtooth", 0.11);
+        setTimeout(() => playTone(680 + energy * 260, 0.12, "triangle", 0.08), 35);
+      }
+
+      function playCounterSound() {
+        playTone(540, 0.09, "triangle", 0.12);
+        setTimeout(() => playTone(320, 0.12, "square", 0.08), 40);
+      }
+
+      function playElectricSound() {
+        playTone(980, 0.06, "sawtooth", 0.1);
+        setTimeout(() => playTone(1320, 0.08, "square", 0.09), 30);
+      }
+
+      function playStunSound() {
+        playTone(220, 0.2, "sawtooth", 0.14);
+        setTimeout(() => playTone(160, 0.28, "square", 0.12), 80);
+      }
+
+      function playZigZagSound() {
+        playTone(520, 0.08, "triangle", 0.12);
+        setTimeout(() => playTone(780, 0.08, "triangle", 0.12), 50);
+        setTimeout(() => playTone(1040, 0.12, "sawtooth", 0.1), 100);
+      }
+
+      // 遊戲參數與狀態
+      const WIN_SCORE = 11;
+      const paddleW = 18;
+      const paddleH = 126;
+      const paddleSpeed = 740;
+
+      const AI_PRESETS = {
+        easy:   { speed: 0.52, predict: 0.25, deadzone: 28 },
+        normal: { speed: 0.78, predict: 0.55, deadzone: 16 },
+        hard:   { speed: 1.02, predict: 0.85, deadzone: 9 },
+        insane: { speed: 1.28, predict: 1.0,  deadzone: 4 }
+      };
+
+      let currentLang = "zh";
+      let isTwoPlayer = false;
+      let isOnline = false;
+      let isHost = false;
+      let peer = null;
+      let conn = null;
+      let onlineSyncTimer = 0;
+      let aiDifficulty = "normal";
+      let running = false;
+      let gameOver = false;
+      let shake = 0;
+      let hitStop = 0;
+
+      const leftPaddle = {
+        x: 40,
+        y: H / 2 - paddleH / 2,
+        prevY: H / 2 - paddleH / 2,
+        vy: 0,
+        score: 0,
+        power: 0,
+        stunTimer: 0,
+        flash: 0
+      };
+
+      const rightPaddle = {
+        x: W - 40 - paddleW,
+        y: H / 2 - paddleH / 2,
+        prevY: H / 2 - paddleH / 2,
+        vy: 0,
+        score: 0,
+        power: 0,
+        stunTimer: 0,
+        flash: 0
+      };
+
+      const ball = {
+        x: W / 2,
+        y: H / 2,
+        r: 12,
+        vx: 0,
+        vy: 0,
+        baseSpeed: 540,
+        speedMult: 1,
+        spin: 0,
+        fireEnergy: 0,
+        isLightning: false,
+        isZigZag: false,
+        zigTimer: 0,
+        zigDir: 1,
+        zigAmp: 1.0,
+        zigAmpBoost: 1.0,
+        zigBaseVy: 0,
+        trail: []
+      };
+
+      const particles = [];
+      const keys = {};
+      let mouseTargetY = null;
+      let touchLeftY = null;
+      let touchRightY = null;
+
+      function applyLang(lang) {
+        currentLang = I18N[lang] ? lang : "zh";
+        const t = I18N[currentLang];
+        btnMode1P.textContent = t.mode1P;
+        btnMode2P.textContent = t.mode2P;
+        aiDifficultySelect.options[0].textContent = t.aiEasy;
+        aiDifficultySelect.options[1].textContent = t.aiNormal;
+        aiDifficultySelect.options[2].textContent = t.aiHard;
+        aiDifficultySelect.options[3].textContent = t.aiInsane;
+        btnHelp.textContent = t.help;
+        btnCloseHelp.textContent = t.close;
+        btnSound.textContent = soundEnabled ? t.soundOn : t.soundOff;
+        btnReset.textContent = t.reset;
+        overlayCtrl.textContent = t.ctrl;
+        overlayTip1.textContent = t.tip1;
+        overlayTip2.textContent = t.tip2;
+        footerHint.textContent = t.footer;
+        helpTitle.textContent = t.helpTitle;
+        helpContent.innerHTML = "<ul>" + t.helpItems.map(i => `<li>${i}</li>`).join("") + "</ul>";
+        if (!running && !gameOver) {
+          overlaySub.innerHTML = t.startSub;
+        } else if (!running && gameOver) {
+          overlaySub.innerHTML = t.replaySub;
+        }
+        updateGamepadBadges();
+        updateHUD();
+      }
+
+      function readGamepadAxis(pad) {
+        if (!pad) return 0;
+        let val = 0;
+        if (pad.axes && pad.axes.length >= 2) {
+          if (Math.abs(pad.axes[1]) > 0.16) val = pad.axes[1];
+        }
+        if (val === 0 && pad.buttons) {
+          if (pad.buttons[12] && pad.buttons[12].pressed) val = -1;
+          else if (pad.buttons[13] && pad.buttons[13].pressed) val = 1;
+        }
+        return val;
+      }
+
+      function updateGamepadBadges() {
+        const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+        const p1 = pads[0] || null;
+        const p2 = pads[1] || null;
+        const t = I18N[currentLang];
+
+        if (p1) {
+          badgeGP1.textContent = `GP1 ${t.gpOn}`;
+          badgeGP1.classList.add("connected");
+        } else {
+          badgeGP1.textContent = `GP1 ${t.gpOff}`;
+          badgeGP1.classList.remove("connected");
+        }
+
+        if (p2) {
+          badgeGP2.textContent = `GP2 ${t.gpOn}`;
+          badgeGP2.classList.add("connected");
+        } else {
+          badgeGP2.textContent = `GP2 ${t.gpOff}`;
+          badgeGP2.classList.remove("connected");
+        }
+
+        return {
+          gp1: { connected: !!p1, value: readGamepadAxis(p1) },
+          gp2: { connected: !!p2, value: readGamepadAxis(p2) }
+        };
+      }
+
+      function resetBall(dir) {
+        const serveDir = dir || (Math.random() < 0.5 ? -1 : 1);
+        ball.x = W / 2;
+        ball.y = H / 2;
+        ball.speedMult = 1;
+        ball.spin = 0;
+        ball.fireEnergy = 0;
+        ball.isLightning = false;
+        ball.isZigZag = false;
+        ball.zigTimer = 0;
+        ball.zigDir = Math.random() < 0.5 ? 1 : -1;
+        ball.zigAmp = 1.0;
+        ball.zigAmpBoost = 1.0;
+        ball.zigBaseVy = 0;
+        ball.trail = [];
+        const angle = Math.random() * 0.44 - 0.22;
+        ball.vx = Math.cos(angle) * ball.baseSpeed * serveDir;
+        ball.vy = Math.sin(angle) * ball.baseSpeed;
+      }
+
+      function updateHUD() {
+        const t = I18N[currentLang];
+        const firePct = Math.round(ball.fireEnergy * 100);
+        const fireBadge = ball.fireEnergy > 0.05
+          ? ` <span class="fire-text">🔥${firePct}%</span>`
+          : ` ${firePct}%`;
+        const tags = [];
+        if (ball.isZigZag) tags.push(`<span class="zig-text">✦${t.phantom}</span>`);
+        if (ball.isLightning) tags.push(`<span class="elec-text">⚡${t.lightning}</span>`);
+        const special = tags.length ? ` | ${tags.join(" + ")}` : "";
+        speedInfo.innerHTML =
+          `${t.hudSpeed}: ${ball.speedMult.toFixed(2)}x | ${t.hudSpin}: ${Math.round(ball.spin)} | ${t.hudFire}:${fireBadge} | ${t.hudPower}: ${Math.round(leftPaddle.power)}% / ${Math.round(rightPaddle.power)}%${special}`;
+      }
+
+      function resetGame() {
+        leftPaddle.score = 0;
+        rightPaddle.score = 0;
+        leftPaddle.power = 0;
+        rightPaddle.power = 0;
+        leftPaddle.stunTimer = 0;
+        rightPaddle.stunTimer = 0;
+        leftPaddle.y = rightPaddle.y = H / 2 - paddleH / 2;
+        leftPaddle.vy = rightPaddle.vy = 0;
+        gameOver = false;
+        running = false;
+        particles.length = 0;
+        resetBall();
+        overlayTitle.textContent = "PONG 1972 EX";
+        overlaySub.innerHTML = I18N[currentLang].startSub;
+        overlay.classList.remove("hidden");
+        updateHUD();
+      }
+
+      function toggleStartPause() {
+        ensureAudio();
+        if (!helpModal.classList.contains("hidden") || !onlineModal.classList.contains("hidden")) return;
+        const t = I18N[currentLang];
+        if (gameOver) {
+          resetGame();
+          running = true;
+          overlay.classList.add("hidden");
+          return;
+        }
+        running = !running;
+        if (running) {
+          overlay.classList.add("hidden");
+        } else {
+          overlayTitle.textContent = t.paused;
+          overlaySub.innerHTML = t.pauseSub;
+          overlay.classList.remove("hidden");
+        }
+      }
+
+      function spawnParticles(x, y, count, mode, dirX) {
+        mode = mode || "normal";
+        dirX = dirX || 0;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          let spd = 80 + Math.random() * 200;
+          let color = "#00e5ff";
+          let size = 2 + Math.random() * 4;
+          let decay = 2.2 + Math.random() * 1.5;
+
+          if (mode === "fire") {
+            spd = 60 + Math.random() * (180 + ball.fireEnergy * 160);
+            color = Math.random() < 0.35 ? "#ffeb3b" : (Math.random() < 0.7 ? "#ff9800" : "#ff3d00");
+            size = 3 + Math.random() * (5 + ball.fireEnergy * 6);
+            decay = 1.7 + Math.random() * 1.4;
+          } else if (mode === "electric") {
+            spd = 120 + Math.random() * 280;
+            color = Math.random() < 0.5 ? "#ffea00" : "#00e5ff";
+            size = 2 + Math.random() * 4;
+            decay = 2.6 + Math.random() * 1.8;
+          } else if (mode === "zigzag") {
+            spd = 90 + Math.random() * 260;
+            color = Math.random() < 0.5 ? "#e040fb" : "#ffd54f";
+            size = 3 + Math.random() * 5;
+            decay = 2.0 + Math.random() * 1.2;
+          }
+
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd + dirX * 80,
+            vy: Math.sin(angle) * spd,
+            life: 1,
+            decay,
+            size,
+            color
+          });
+        }
+      }
+
+      function clampPaddle(p) {
+        if (p.y < 10) p.y = 10;
+        if (p.y > H - paddleH - 10) p.y = H - paddleH - 10;
+      }
+
+      function predictBallY(targetX, accuracy) {
+        if (ball.vx <= 0) return H / 2;
+        let simX = ball.x;
+        let simY = ball.y;
+        let simVx = ball.vx;
+        let simVy = ball.vy;
+        let simSpin = ball.spin * accuracy;
+        const step = 0.025;
+        let safety = 0;
+
+        while (simX < targetX && safety < 140) {
+          simVy += simSpin * step;
+          simX += simVx * step;
+          simY += simVy * step;
+          if (simY < ball.r) {
+            simY = ball.r;
+            simVy = Math.abs(simVy);
+            simSpin *= -0.78;
+          } else if (simY > H - ball.r) {
+            simY = H - ball.r;
+            simVy = -Math.abs(simVy);
+            simSpin *= -0.78;
+          }
+          safety++;
+        }
+        return simY;
+      }
+
+      function checkWin() {
+        if (leftPaddle.score >= WIN_SCORE || rightPaddle.score >= WIN_SCORE) {
+          gameOver = true;
+          running = false;
+          const winner = leftPaddle.score >= WIN_SCORE ? "PLAYER 1" : (isTwoPlayer ? "PLAYER 2" : "AI");
+          overlayTitle.textContent = `${winner} WINS!`;
+          overlaySub.innerHTML = I18N[currentLang].replaySub;
+          overlay.classList.remove("hidden");
+          return true;
+        }
+        return false;
+      }
+
+      function checkPaddle(p, sideDir) {
+        const hitX = sideDir === 1
+          ? (ball.x - ball.r <= p.x + paddleW && ball.x - ball.r >= p.x - 24 && ball.vx < 0)
+          : (ball.x + ball.r >= p.x && ball.x + ball.r <= p.x + paddleW + 24 && ball.vx > 0);
+        const hitY = ball.y + ball.r >= p.y && ball.y - ball.r <= p.y + paddleH;
+        if (!hitX || !hitY) return;
+
+        // 1. 閃電球電暈 2 至 5 秒隨機
+        if (ball.isLightning) {
+          p.stunTimer = 2.0 + Math.random() * 3.0;
+          ball.isLightning = false;
+          shake = 14;
+          playStunSound();
+          spawnParticles(ball.x, ball.y, 26, "electric", sideDir);
+        }
+
+        // 2. 接到變幻球後解除
+        if (ball.isZigZag) {
+          ball.isZigZag = false;
+          ball.zigTimer = 0;
+          ball.zigAmpBoost = 1.0;
+          spawnParticles(ball.x, ball.y, 18, "normal", sideDir);
+        }
+
+        const relY = (ball.y - (p.y + paddleH / 2)) / (paddleH / 2);
+        const clampedRel = Math.max(-1, Math.min(1, relY));
+        const absRel = Math.abs(clampedRel);
+
+        const wasCurveBall =
+          Math.abs(ball.spin) > 120 ||
+          ball.fireEnergy > 0.05 ||
+          Math.abs(p.vy) > 220 ||
+          absRel > 0.55;
+
+        let angle = clampedRel * 0.92;
+
+        // 3. 滿 100% 力氣放出「變幻球」（可同時疊加 15% 閃電球）
+        if (p.power >= 100) {
+          p.power = 0;
+          ball.isZigZag = true;
+          ball.isLightning = Math.random() < 0.15;
+          ball.zigTimer = 0;
+          ball.zigDir = Math.random() < 0.5 ? 1 : -1;
+          ball.zigAmp = wasCurveBall ? 1.45 : 0.72;
+          ball.zigAmpBoost = 1.0;
+          angle = clampedRel * (Math.PI / 4);
+          ball.spin = 0;
+          ball.fireEnergy = 0;
+          ball.speedMult = Math.min(2.65, ball.speedMult + 0.12);
+          shake = 14;
+          hitStop = 0.04;
+          playZigZagSound();
+          if (ball.isLightning) {
+            playElectricSound();
+            spawnParticles(ball.x, ball.y, 18, "electric", sideDir);
+          }
+          spawnParticles(ball.x, ball.y, 30, "zigzag", sideDir);
+        } else {
+          // 正常擋球：隨機增加 10% ~ 20% 力氣
+          p.power = Math.min(100, p.power + 10 + Math.random() * 10);
+
+          const paddleSpeedNorm = Math.min(2.0, Math.abs(p.vy) / 520);
+          const slicePower = Math.pow(paddleSpeedNorm, 1.45) * 620 * Math.sign(p.vy || clampedRel);
+          const edgeSpin = Math.pow(absRel, 1.35) * 480 * Math.sign(clampedRel);
+          const incomingSpin = ball.spin;
+          const addedSpin = edgeSpin + slicePower;
+
+          const isCounterSpin =
+            Math.abs(incomingSpin) > 120 &&
+            Math.abs(p.vy) > 160 &&
+            Math.sign(p.vy) !== Math.sign(incomingSpin);
+
+          if (isCounterSpin) {
+            ball.spin = incomingSpin * 0.25 + addedSpin * 0.95;
+            ball.fireEnergy = Math.max(0, ball.fireEnergy - 0.45);
+            shake = 7;
+            playCounterSound();
+            spawnParticles(ball.x, ball.y, 16, ball.fireEnergy > 0.05 ? "fire" : "normal", sideDir);
+          } else {
+            ball.spin = Math.max(-1350, Math.min(1350, incomingSpin * 0.35 + addedSpin));
+            if (absRel >= 0.7 || paddleSpeedNorm >= 0.75) {
+              const boost = (absRel >= 0.7 ? 0.5 : 0.28) + paddleSpeedNorm * 0.35;
+              ball.fireEnergy = Math.min(1.0, ball.fireEnergy + boost);
+              shake = 10 + ball.fireEnergy * 6;
+              hitStop = 0.032;
+              playFireSound(ball.fireEnergy);
+              spawnParticles(ball.x, ball.y, 24, "fire", sideDir);
+            } else {
+              ball.fireEnergy = Math.max(0, ball.fireEnergy - 0.14);
+              shake = 4;
+              playTone(sideDir === 1 ? 480 : 420, 0.07, "square", 0.11);
+              spawnParticles(ball.x, ball.y, 10, ball.fireEnergy > 0.05 ? "fire" : "normal", sideDir);
+            }
+          }
+
+          // 4. 15% 機率閃電球
+          if (Math.random() < 0.15) {
+            ball.isLightning = true;
+            playElectricSound();
+            spawnParticles(ball.x, ball.y, 18, "electric", sideDir);
+          }
+
+          ball.speedMult = Math.min(2.65, ball.speedMult + 0.065 + (ball.fireEnergy > 0.5 ? 0.035 : 0));
+        }
+
+        const speed = ball.baseSpeed * ball.speedMult;
+        ball.vx = Math.cos(angle) * speed * sideDir;
+        ball.vy = Math.sin(angle) * speed;
+        if (ball.isZigZag) {
+          ball.zigBaseVy = ball.vy;
+        }
+        ball.x = sideDir === 1 ? (p.x + paddleW + ball.r) : (p.x - ball.r);
+        p.flash = 1;
+      }
+
+      function update(dt) {
+        const gpState = updateGamepadBadges();
+        const gp1 = gpState.gp1;
+        const gp2 = gpState.gp2;
+
+        // 連線客機：只負責把自己的「左側控制」傳給主機，並顯示主機同步過來的鏡像畫面
+        if (isOnline && !isHost) {
+          leftPaddle.prevY = leftPaddle.y;
+          if (leftPaddle.stunTimer <= 0) {
+            if (keys["KeyW"]) { leftPaddle.y -= paddleSpeed * dt; mouseTargetY = null; touchLeftY = null; }
+            else if (keys["KeyS"]) { leftPaddle.y += paddleSpeed * dt; mouseTargetY = null; touchLeftY = null; }
+            else if (gp1.connected && gp1.value !== 0) { leftPaddle.y += gp1.value * paddleSpeed * 1.15 * dt; mouseTargetY = null; touchLeftY = null; }
+            else if (touchLeftY !== null) { const diff = touchLeftY - leftPaddle.y; leftPaddle.y += Math.max(-paddleSpeed * 1.65 * dt, Math.min(paddleSpeed * 1.65 * dt, diff * 0.45)); }
+            else if (mouseTargetY !== null) { const diff = mouseTargetY - leftPaddle.y; leftPaddle.y += Math.max(-paddleSpeed * 1.65 * dt, Math.min(paddleSpeed * 1.65 * dt, diff * 0.4)); }
+          }
+          clampPaddle(leftPaddle);
+          leftPaddle.vy = (leftPaddle.y - leftPaddle.prevY) / dt;
+          if (conn && conn.open) {
+            onlineSyncTimer += dt;
+            if (onlineSyncTimer >= 0.016) {
+              onlineSyncTimer = 0;
+              conn.send({ type: "input", y: leftPaddle.y, vy: leftPaddle.vy });
+            }
+          }
+          updateHUD();
+          return;
+        }
+
+        if (!running || gameOver) return;
+        if (hitStop > 0) {
+          hitStop -= dt;
+          return;
+        }
+
+        leftPaddle.prevY = leftPaddle.y;
+        rightPaddle.prevY = rightPaddle.y;
+
+        if (leftPaddle.stunTimer > 0) {
+          leftPaddle.stunTimer = Math.max(0, leftPaddle.stunTimer - dt);
+          if (Math.random() < 0.35) {
+            spawnParticles(leftPaddle.x + paddleW / 2, leftPaddle.y + Math.random() * paddleH, 1, "electric");
+          }
+        }
+        if (rightPaddle.stunTimer > 0) {
+          rightPaddle.stunTimer = Math.max(0, rightPaddle.stunTimer - dt);
+          if (Math.random() < 0.35) {
+            spawnParticles(rightPaddle.x + paddleW / 2, rightPaddle.y + Math.random() * paddleH, 1, "electric");
+          }
+        }
+
+        // 1P 左側控制
+        if (leftPaddle.stunTimer <= 0) {
+          if (keys["KeyW"]) {
+            leftPaddle.y -= paddleSpeed * dt;
+            mouseTargetY = null;
+            touchLeftY = null;
+          } else if (keys["KeyS"]) {
+            leftPaddle.y += paddleSpeed * dt;
+            mouseTargetY = null;
+            touchLeftY = null;
+          } else if (gp1.connected && gp1.value !== 0) {
+            leftPaddle.y += gp1.value * paddleSpeed * 1.15 * dt;
+            mouseTargetY = null;
+            touchLeftY = null;
+          } else if (touchLeftY !== null) {
+            const diff = touchLeftY - leftPaddle.y;
+            leftPaddle.y += Math.max(-paddleSpeed * 1.65 * dt, Math.min(paddleSpeed * 1.65 * dt, diff * 0.45));
+          } else if (mouseTargetY !== null) {
+            const diff = mouseTargetY - leftPaddle.y;
+            leftPaddle.y += Math.max(-paddleSpeed * 1.65 * dt, Math.min(paddleSpeed * 1.65 * dt, diff * 0.4));
+          }
+        }
+        clampPaddle(leftPaddle);
+        leftPaddle.vy = (leftPaddle.y - leftPaddle.prevY) / dt;
+
+        // 2P / AI / 連線對手 右側控制
+        if (rightPaddle.stunTimer <= 0) {
+          if (isOnline && isHost) {
+            // 連線主機時，右側球拍由遠端朋友控制
+          } else if (isTwoPlayer) {
+            if (keys["ArrowUp"]) {
+              rightPaddle.y -= paddleSpeed * dt;
+              touchRightY = null;
+            } else if (keys["ArrowDown"]) {
+              rightPaddle.y += paddleSpeed * dt;
+              touchRightY = null;
+            } else if (gp2.connected && gp2.value !== 0) {
+              rightPaddle.y += gp2.value * paddleSpeed * 1.15 * dt;
+              touchRightY = null;
+            } else if (touchRightY !== null) {
+              const diff = touchRightY - rightPaddle.y;
+              rightPaddle.y += Math.max(-paddleSpeed * 1.65 * dt, Math.min(paddleSpeed * 1.65 * dt, diff * 0.45));
+            }
+          } else {
+            const cfg = AI_PRESETS[aiDifficulty] || AI_PRESETS.normal;
+            const aiCenter = rightPaddle.y + paddleH / 2;
+            const targetY = ball.vx > 0 ? predictBallY(rightPaddle.x, cfg.predict) : H / 2;
+            const diff = targetY - aiCenter;
+            const aiMax = paddleSpeed * cfg.speed * Math.min(1.3, ball.speedMult);
+            if (Math.abs(diff) > cfg.deadzone) {
+              rightPaddle.y += Math.sign(diff) * Math.min(Math.abs(diff), aiMax * dt);
+            }
+          }
+        }
+        clampPaddle(rightPaddle);
+        rightPaddle.vy = (rightPaddle.y - rightPaddle.prevY) / dt;
+
+        // 球體飛行物理
+        if (ball.isZigZag) {
+          ball.zigTimer += dt;
+          if (ball.zigTimer >= 0.13) {
+            ball.zigTimer = 0;
+            ball.zigDir *= -1;
+            spawnParticles(ball.x, ball.y, 6, "zigzag");
+          }
+          // 變幻球 + 閃電球時，波幅漸漸加大，最多增加 10% (1.10)
+          if (ball.isLightning) {
+            ball.zigAmpBoost = Math.min(1.10, ball.zigAmpBoost + dt * 0.08);
+          } else {
+            ball.zigAmpBoost = 1.0;
+          }
+          ball.vy = ball.zigBaseVy + ball.zigDir * ball.baseSpeed * ball.speedMult * ball.zigAmp * ball.zigAmpBoost * 0.85;
+        } else {
+          ball.vy += ball.spin * dt;
+          const maxVy = ball.baseSpeed * ball.speedMult * 1.55;
+          if (ball.vy > maxVy) ball.vy = maxVy;
+          if (ball.vy < -maxVy) ball.vy = -maxVy;
+        }
+
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // 拖尾與粒子
+        ball.trail.push({
+          x: ball.x,
+          y: ball.y,
+          fireEnergy: ball.fireEnergy,
+          isLightning: ball.isLightning,
+          isZigZag: ball.isZigZag
+        });
+        const maxTrail = ball.isZigZag ? 28 : Math.floor(12 + ball.fireEnergy * 18);
+        while (ball.trail.length > maxTrail) ball.trail.shift();
+
+        if (ball.isZigZag) {
+          spawnParticles(ball.x, ball.y, 2, "zigzag", -Math.sign(ball.vx) * 0.4);
+        } else if (ball.isLightning && Math.random() < 0.65) {
+          spawnParticles(ball.x, ball.y, 1, "electric");
+        } else if (ball.fireEnergy > 0.05) {
+          spawnParticles(ball.x, ball.y, Math.random() < ball.fireEnergy ? 2 : 1, "fire", -Math.sign(ball.vx) * 0.5);
+        }
+
+        // 上下牆反彈
+        if (ball.y - ball.r < 0) {
+          ball.y = ball.r;
+          ball.vy = Math.abs(ball.vy);
+          if (ball.isZigZag) {
+            ball.zigBaseVy = Math.abs(ball.zigBaseVy);
+            ball.zigDir = 1;
+          }
+          ball.spin *= -0.78;
+          if (ball.fireEnergy > 0) ball.fireEnergy = Math.max(0, ball.fireEnergy * 0.82 - 0.02);
+          playTone(300, 0.05, "square", 0.08);
+          spawnParticles(ball.x, ball.y, 7, ball.isZigZag ? "zigzag" : (ball.isLightning ? "electric" : (ball.fireEnergy > 0.05 ? "fire" : "normal")));
+        } else if (ball.y + ball.r > H) {
+          ball.y = H - ball.r;
+          ball.vy = -Math.abs(ball.vy);
+          if (ball.isZigZag) {
+            ball.zigBaseVy = -Math.abs(ball.zigBaseVy);
+            ball.zigDir = -1;
+          }
+          ball.spin *= -0.78;
+          if (ball.fireEnergy > 0) ball.fireEnergy = Math.max(0, ball.fireEnergy * 0.82 - 0.02);
+          playTone(300, 0.05, "square", 0.08);
+          spawnParticles(ball.x, ball.y, 7, ball.isZigZag ? "zigzag" : (ball.isLightning ? "electric" : (ball.fireEnergy > 0.05 ? "fire" : "normal")));
+        }
+
+        // 球拍碰撞檢測
+        checkPaddle(leftPaddle, 1);
+        checkPaddle(rightPaddle, -1);
+
+        // 得分與公平發球（失分方接發球，並立即解除電暈）
+        if (ball.x + ball.r < 0) {
+          rightPaddle.score++;
+          leftPaddle.stunTimer = 0;
+          rightPaddle.stunTimer = 0;
+          playTone(180, 0.25, "sawtooth", 0.14);
+          shake = 10;
+          if (!checkWin()) resetBall(-1);
+        } else if (ball.x - ball.r > W) {
+          leftPaddle.score++;
+          leftPaddle.stunTimer = 0;
+          rightPaddle.stunTimer = 0;
+          playTone(180, 0.25, "sawtooth", 0.14);
+          shake = 10;
+          if (!checkWin()) resetBall(1);
+        }
+
+        leftPaddle.flash = Math.max(0, leftPaddle.flash - dt * 5);
+        rightPaddle.flash = Math.max(0, rightPaddle.flash - dt * 5);
+        shake = Math.max(0, shake - dt * 35);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= pt.decay * dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        if (isOnline && isHost && conn && conn.open) {
+          onlineSyncTimer += dt;
+          if (onlineSyncTimer >= 0.02) {
+            onlineSyncTimer = 0;
+            conn.send({
+              type: "state",
+              bx: ball.x, by: ball.y, bvx: ball.vx, bvy: ball.vy,
+              speedMult: ball.speedMult, spin: ball.spin, fireEnergy: ball.fireEnergy,
+              isLightning: ball.isLightning, isZigZag: ball.isZigZag,
+              hy: leftPaddle.y, hs: leftPaddle.score, hp: leftPaddle.power, hstun: leftPaddle.stunTimer,
+              gs: rightPaddle.score, gp: rightPaddle.power, gstun: rightPaddle.stunTimer,
+              running: running, gameOver: gameOver
+            });
+          }
+        }
+
+        updateHUD();
+      }
+
+      function drawPaddle(p, isLeft) {
+        ctx.save();
+        const stunJitter = p.stunTimer > 0 ? (Math.random() - 0.5) * 8 : 0;
+        const px = p.x + stunJitter;
+        const py = p.y;
+
+        if (p.stunTimer > 0) {
+          ctx.shadowBlur = 24;
+          ctx.shadowColor = "#ffea00";
+          ctx.fillStyle = Math.random() < 0.5 ? "#ffea00" : "#00e5ff";
+        } else if (p.power >= 100) {
+          ctx.shadowBlur = 22;
+          ctx.shadowColor = "#e040fb";
+          ctx.fillStyle = "#f5d0fe";
+        } else if (p.flash > 0) {
+          ctx.shadowBlur = 24;
+          ctx.shadowColor = ball.isZigZag ? "#e040fb" : (ball.isLightning ? "#ffea00" : (ball.fireEnergy > 0.15 ? "#ff5722" : "#00e5ff"));
+          ctx.fillStyle = "#fff";
+        } else {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "rgba(255,255,255,0.35)";
+          ctx.fillStyle = "#f0f4f8";
+        }
+        ctx.fillRect(px, py, paddleW, paddleH);
+
+        // 垂直力氣條
+        const barW = 7;
+        const barX = isLeft ? (p.x - 16) : (p.x + paddleW + 9);
+        const pct = Math.max(0, Math.min(1, p.power / 100));
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(255,255,255,0.12)";
+        ctx.fillRect(barX, p.y, barW, paddleH);
+        const fillH = paddleH * pct;
+        ctx.fillStyle = pct >= 1 ? "#e040fb" : "#00e5ff";
+        ctx.fillRect(barX, p.y + paddleH - fillH, barW, fillH);
+
+        if (pct >= 1) {
+          ctx.fillStyle = "#e040fb";
+          ctx.font = "bold 13px 'Courier New', monospace";
+          ctx.textAlign = isLeft ? "left" : "right";
+          ctx.fillText("MAX!", isLeft ? p.x : p.x + paddleW, p.y - 10);
+        }
+
+        if (p.stunTimer > 0) {
+          ctx.fillStyle = "#ffea00";
+          ctx.font = "bold 15px 'Courier New', monospace";
+          ctx.textAlign = isLeft ? "left" : "right";
+          ctx.fillText(`STUNNED ${p.stunTimer.toFixed(1)}s`, isLeft ? p.x : p.x + paddleW, p.y - 26);
+        }
+
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.save();
+        if (shake > 0) {
+          ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        }
+
+        ctx.fillStyle = "#06080d";
+        ctx.fillRect(0, 0, W, H);
+
+        // 經典中線
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 6;
+        ctx.setLineDash([18, 18]);
+        ctx.beginPath();
+        ctx.moveTo(W / 2, 0);
+        ctx.lineTo(W / 2, H);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 分數
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.font = "bold 96px 'Courier New', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(leftPaddle.score, W * 0.25, 110);
+        ctx.fillText(rightPaddle.score, W * 0.75, 110);
+
+        drawPaddle(leftPaddle, true);
+        drawPaddle(rightPaddle, false);
+
+        // 球體拖尾
+        for (let i = 0; i < ball.trail.length; i++) {
+          const t = ball.trail[i];
+          const ratio = (i + 1) / ball.trail.length;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, ball.r * (0.35 + 0.65 * ratio), 0, Math.PI * 2);
+          if (t.isZigZag) {
+            ctx.fillStyle = `rgba(224, 64, 251, ${ratio * 0.65})`;
+          } else if (t.isLightning) {
+            ctx.fillStyle = `rgba(255, 234, 0, ${ratio * 0.55})`;
+          } else if (t.fireEnergy > 0.05) {
+            const green = Math.floor(60 + 160 * ratio * t.fireEnergy);
+            ctx.fillStyle = `rgba(255, ${green}, 0, ${ratio * (0.25 + t.fireEnergy * 0.45)})`;
+          } else {
+            ctx.fillStyle = `rgba(0, 229, 255, ${ratio * 0.35})`;
+          }
+          ctx.fill();
+        }
+
+        // 粒子
+        for (let i = 0; i < particles.length; i++) {
+          const pt = particles[i];
+          ctx.globalAlpha = Math.max(0, pt.life);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // 球體
+        ctx.save();
+        if (ball.isZigZag) {
+          ctx.shadowBlur = 32;
+          ctx.shadowColor = "#e040fb";
+          ctx.fillStyle = "#ffe082";
+        } else if (ball.isLightning) {
+          ctx.shadowBlur = 30;
+          ctx.shadowColor = "#ffea00";
+          ctx.fillStyle = Math.random() < 0.5 ? "#fff59d" : "#80deea";
+        } else if (ball.fireEnergy > 0.05) {
+          ctx.shadowBlur = 18 + ball.fireEnergy * 24;
+          ctx.shadowColor = "#ff3d00";
+          ctx.fillStyle = ball.fireEnergy > 0.55 ? "#fff59d" : "#ffcc80";
+        } else {
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = "#00e5ff";
+          ctx.fillStyle = "#ffffff";
+        }
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 閃電電弧
+        if (ball.isLightning) {
+          ctx.save();
+          ctx.strokeStyle = Math.random() < 0.5 ? "#ffea00" : "#00e5ff";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const ang = (i / 6) * Math.PI * 2 + performance.now() * 0.02;
+            const r1 = ball.r + 3;
+            const r2 = ball.r + 14 + Math.random() * 8;
+            ctx.moveTo(ball.x + Math.cos(ang) * r1, ball.y + Math.sin(ang) * r1);
+            ctx.lineTo(ball.x + Math.cos(ang + 0.2) * r2, ball.y + Math.sin(ang + 0.2) * r2);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 旋轉光環
+        if (Math.abs(ball.spin) > 100 && !ball.isZigZag) {
+          ctx.save();
+          ctx.translate(ball.x, ball.y);
+          ctx.rotate(performance.now() * 0.015 * Math.sign(ball.spin));
+          ctx.strokeStyle = ball.fireEnergy > 0.15 ? "rgba(255, 87, 34, 0.9)" : "rgba(0, 229, 255, 0.7)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, ball.r + 7, 0, Math.PI * 1.1);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      // 事件綁定
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "ArrowUp" || e.code === "ArrowDown" || e.code === "Space") {
+          e.preventDefault();
+        }
+        keys[e.code] = true;
+        if (e.code === "Space") toggleStartPause();
+        if (e.code === "KeyR") resetGame();
+        if (e.code === "KeyM") {
+          soundEnabled = !soundEnabled;
+          btnSound.textContent = soundEnabled ? I18N[currentLang].soundOn : I18N[currentLang].soundOff;
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        keys[e.code] = false;
+      });
+
+      canvas.addEventListener("mousemove", (e) => {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.height <= 0) return;
+        const scaleY = H / rect.height;
+        mouseTargetY = (e.clientY - rect.top) * scaleY - paddleH / 2;
+      });
+
+      canvas.addEventListener("mousedown", () => {
+        if (!running) toggleStartPause();
+      });
+
+      function handleTouch(e) {
+        const rect = canvas.getBoundingClientRect();
+        if (rect.height <= 0 || rect.width <= 0) return;
+        const scaleY = H / rect.height;
+        touchLeftY = null;
+        touchRightY = null;
+        for (let i = 0; i < e.touches.length; i++) {
+          const t = e.touches[i];
+          const relX = (t.clientX - rect.left) / rect.width;
+          const targetY = (t.clientY - rect.top) * scaleY - paddleH / 2;
+          if (!isTwoPlayer || relX < 0.5) {
+            touchLeftY = targetY;
+          } else {
+            touchRightY = targetY;
+          }
+        }
+      }
+
+      canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        if (!running) toggleStartPause();
+        handleTouch(e);
+      }, { passive: false });
+
+      canvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        handleTouch(e);
+      }, { passive: false });
+
+      canvas.addEventListener("touchend", (e) => {
+        handleTouch(e);
+      });
+
+      btnMode1P.addEventListener("click", () => {
+        isTwoPlayer = false;
+        btnMode1P.classList.add("active");
+        btnMode2P.classList.remove("active");
+        aiDifficultySelect.disabled = false;
+      });
+
+      btnMode2P.addEventListener("click", () => {
+        isTwoPlayer = true;
+        btnMode2P.classList.add("active");
+        btnMode1P.classList.remove("active");
+        aiDifficultySelect.disabled = true;
+      });
+
+      aiDifficultySelect.addEventListener("change", (e) => {
+        aiDifficulty = e.target.value;
+      });
+
+      btnSound.addEventListener("click", () => {
+        soundEnabled = !soundEnabled;
+        btnSound.textContent = soundEnabled ? I18N[currentLang].soundOn : I18N[currentLang].soundOff;
+      });
+
+      btnReset.addEventListener("click", resetGame);
+
+      langSelect.addEventListener("change", (e) => {
+        applyLang(e.target.value);
+      });
+
+      btnHelp.addEventListener("click", () => {
+        if (running) toggleStartPause();
+        helpModal.classList.remove("hidden");
+      });
+
+      btnCloseHelp.addEventListener("click", () => {
+        helpModal.classList.add("hidden");
+      });
+
+      helpModal.addEventListener("click", (e) => {
+        if (e.target === helpModal) helpModal.classList.add("hidden");
+      });
+
+      // --- 連線對打 (PeerJS WebRTC) ---
+      function disconnectOnline() {
+        if (conn) { conn.close(); conn = null; }
+        if (peer) { peer.destroy(); peer = null; }
+        isOnline = false;
+        isHost = false;
+        btnOnline.classList.remove("active");
+        hostInfo.style.display = "none";
+        onlineStatus.textContent = "狀態：已斷開連線";
+      }
+
+      function setupConn(c, hostRole) {
+        conn = c;
+        isOnline = true;
+        isHost = hostRole;
+        isTwoPlayer = false;
+        btnMode1P.classList.remove("active");
+        btnMode2P.classList.remove("active");
+        btnOnline.classList.add("active");
+        aiDifficultySelect.disabled = true;
+
+        conn.on("open", () => {
+          onlineStatus.textContent = hostRole ? "狀態：朋友已加入！關閉視窗即可開打" : "狀態：已連上房間！關閉視窗即可開打";
+          onlineModal.classList.add("hidden");
+          if (hostRole) {
+            resetGame();
+            running = true;
+            overlay.classList.add("hidden");
+          }
+        });
+
+        conn.on("data", (data) => {
+          if (!data) return;
+          if (isHost && data.type === "input") {
+            rightPaddle.y = data.y;
+            rightPaddle.vy = data.vy;
+            clampPaddle(rightPaddle);
+          } else if (!isHost && data.type === "state") {
+            // 鏡像翻轉：客機看到的球拍永遠在左邊
+            ball.x = W - data.bx;
+            ball.y = data.by;
+            ball.vx = -data.bvx;
+            ball.vy = data.bvy;
+            ball.speedMult = data.speedMult;
+            ball.spin = data.spin;
+            ball.fireEnergy = data.fireEnergy;
+            ball.isLightning = data.isLightning;
+            ball.isZigZag = data.isZigZag;
+            rightPaddle.y = data.hy;
+            rightPaddle.score = data.hs;
+            rightPaddle.power = data.hp;
+            rightPaddle.stunTimer = data.hstun;
+            leftPaddle.score = data.gs;
+            leftPaddle.power = data.gp;
+            leftPaddle.stunTimer = data.gstun;
+            running = data.running;
+            gameOver = data.gameOver;
+            if (running) overlay.classList.add("hidden");
+          }
+        });
+
+        conn.on("close", () => {
+          onlineStatus.textContent = "狀態：對方已離開房間";
+          disconnectOnline();
+        });
+      }
+
+      btnOnline.addEventListener("click", () => {
+        if (running) toggleStartPause();
+        onlineModal.classList.remove("hidden");
+      });
+
+      btnCloseOnline.addEventListener("click", () => {
+        onlineModal.classList.add("hidden");
+      });
+
+      onlineModal.addEventListener("click", (e) => {
+        if (e.target === onlineModal) onlineModal.classList.add("hidden");
+      });
+
+      btnDisconnectOnline.addEventListener("click", disconnectOnline);
+
+      btnHostRoom.addEventListener("click", () => {
+        if (typeof Peer === "undefined") {
+          onlineStatus.textContent = "狀態：無法載入連線模組，請確認網路連線";
+          return;
+        }
+        disconnectOnline();
+        const roomId = "pong" + Math.random().toString(36).slice(2, 7);
+        onlineStatus.textContent = "狀態：正在建立房間...";
+        peer = new Peer(roomId);
+        peer.on("open", (id) => {
+          myRoomId.textContent = id;
+          hostInfo.style.display = "block";
+          onlineStatus.textContent = "狀態：等待朋友加入（可複製連結傳給對方）";
+        });
+        peer.on("connection", (c) => {
+          setupConn(c, true);
+        });
+        peer.on("error", (err) => {
+          onlineStatus.textContent = "狀態：錯誤 " + err.type;
+        });
+      });
+
+      btnJoinRoom.addEventListener("click", () => {
+        const targetId = joinRoomInput.value.trim();
+        if (!targetId) return;
+        if (typeof Peer === "undefined") {
+          onlineStatus.textContent = "狀態：無法載入連線模組，請確認網路連線";
+          return;
+        }
+        disconnectOnline();
+        onlineStatus.textContent = "狀態：正在連線至 " + targetId + "...";
+        peer = new Peer();
+        peer.on("open", () => {
+          const c = peer.connect(targetId);
+          setupConn(c, false);
+        });
+        peer.on("error", (err) => {
+          onlineStatus.textContent = "狀態：連線失敗 (" + err.type + ")";
+        });
+      });
+
+      btnCopyLink.addEventListener("click", () => {
+        const id = myRoomId.textContent;
+        const url = location.href.split("#")[0] + "#room=" + id;
+        const tmp = document.createElement("textarea");
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { document.execCommand("copy"); onlineStatus.textContent = "狀態：已複製邀請連結！"; }
+        catch (e) { onlineStatus.textContent = "狀態：請手動複製房間代碼 " + id; }
+        document.body.removeChild(tmp);
+      });
+
+      // 若透過 #room=xxx 連結打開，自動填入並開啟連線視窗
+      if (location.hash && location.hash.startsWith("#room=")) {
+        joinRoomInput.value = location.hash.replace("#room=", "").trim();
+        setTimeout(() => onlineModal.classList.remove("hidden"), 200);
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        applyLang("zh");
+        resetBall();
+        updateHUD();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
