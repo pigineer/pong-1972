@@ -618,6 +618,91 @@
         setTimeout(() => playTone(1040, 0.12, "sawtooth", 0.1), 100);
       }
 
+      // 歡呼聲合成音效：放出變幻球 (Zig-Zag) 時播放
+      function playCheerSound() {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          const dur = 0.85;
+          // 模擬群眾歡呼的寬頻噪音 + 帶通濾波掃頻
+          const bufferSize = Math.floor(audioCtx.sampleRate * dur);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1);
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.Q.setValueAtTime(1.8, now);
+          filter.frequency.setValueAtTime(650, now);
+          filter.frequency.exponentialRampToValueAtTime(1350, now + 0.25);
+          filter.frequency.exponentialRampToValueAtTime(900, now + dur);
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.16, now + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          noise.start(now);
+
+          // 疊加明亮的歡呼和弦
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            setTimeout(() => playTone(freq, 0.22, "triangle", 0.06), idx * 45);
+          });
+        } catch (err) {}
+      }
+
+      // 音爆音效：用於「變幻球 + 擦邊曲線」或強力複合特技
+      function playSonicBoomSound() {
+        if (!soundEnabled) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          // 低頻衝擊波下潛
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+          gain.gain.setValueAtTime(0.24, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+
+          // 高頻破空噪音
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.25);
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(1400, now);
+          filter.frequency.exponentialRampToValueAtTime(280, now + 0.25);
+          const nGain = audioCtx.createGain();
+          nGain.gain.setValueAtTime(0.18, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(audioCtx.destination);
+          noise.start(now);
+        } catch (err) {}
+      }
+
       // 遊戲參數與狀態
       const WIN_SCORE = 11;
       const paddleW = 18;
@@ -641,8 +726,12 @@
       let aiDifficulty = "normal";
       let running = false;
       let gameOver = false;
+      let gameOverAt = 0;
       let shake = 0;
       let hitStop = 0;
+      let currentRally = 0;
+      let maxRally = 0;
+      let maxSpeedMult = 1;
 
       const leftPaddle = {
         x: 40,
@@ -806,6 +895,9 @@
         leftPaddle.vy = rightPaddle.vy = 0;
         gameOver = false;
         running = false;
+        currentRally = 0;
+        maxRally = 0;
+        maxSpeedMult = 1;
         particles.length = 0;
         resetBall();
         overlayTitle.textContent = "PONG 1972 EX";
@@ -909,10 +1001,12 @@
       function checkWin() {
         if (leftPaddle.score >= WIN_SCORE || rightPaddle.score >= WIN_SCORE) {
           gameOver = true;
+          gameOverAt = performance.now();
           running = false;
           const winner = leftPaddle.score >= WIN_SCORE ? "PLAYER 1" : (isTwoPlayer ? "PLAYER 2" : "AI");
           overlayTitle.textContent = `${winner} WINS!`;
-          overlaySub.innerHTML = I18N[currentLang].replaySub;
+          const statsHtml = `<div style="margin:8px 0; color:#00e5ff; font-size:clamp(14px, 2vw, 18px);">MAX SPEED: <strong>${maxSpeedMult.toFixed(2)}x</strong> &nbsp;|&nbsp; MAX RALLY: <strong>${maxRally}</strong></div>`;
+          overlaySub.innerHTML = statsHtml + I18N[currentLang].replaySub;
           overlay.classList.remove("hidden");
           return true;
         }
@@ -926,9 +1020,14 @@
         const hitY = ball.y + ball.r >= p.y && ball.y - ball.r <= p.y + paddleH;
         if (!hitX || !hitY) return;
 
-        // 1. 閃電球電暈 2 至 5 秒隨機
+        // 統計連續打擊數
+        currentRally++;
+        if (currentRally > maxRally) maxRally = currentRally;
+
+        // 1. 閃電球電暈（1.5 ~ 3.5 秒隨機，並隨球速升高減去 0.25 * ball.speedMult 秒）
         if (ball.isLightning) {
-          p.stunTimer = 2.0 + Math.random() * 3.0;
+          const baseStun = 1.5 + Math.random() * 2.0;
+          p.stunTimer = Math.max(0.2, baseStun - 0.25 * ball.speedMult);
           ball.isLightning = false;
           shake = 14;
           playStunSound();
@@ -955,7 +1054,7 @@
 
         let angle = clampedRel * 0.92;
 
-        // 3. 滿 100% 力氣放出「變幻球」（可同時疊加 15% 閃電球）
+        // 3. 滿 100% 力氣放出「變幻球」（可同時疊加 15% 閃電球 + 擦邊曲線 buff）
         if (p.power >= 100) {
           p.power = 0;
           ball.isZigZag = true;
@@ -965,12 +1064,28 @@
           ball.zigAmp = wasCurveBall ? 1.45 : 0.72;
           ball.zigAmpBoost = 1.0;
           angle = clampedRel * (Math.PI / 4);
-          ball.spin = 0;
-          ball.fireEnergy = 0;
+
+          // 若同時擦邊或快速切球，疊加 Curve Ball 旋轉與火焰 buff
+          const paddleSpeedNorm = Math.min(2.0, Math.abs(p.vy) / 520);
+          const isEdgeOrSlice = absRel >= 0.65 || paddleSpeedNorm >= 0.7;
+          if (isEdgeOrSlice) {
+            const slicePower = Math.pow(paddleSpeedNorm, 1.35) * 560 * Math.sign(p.vy || clampedRel);
+            const edgeSpin = Math.pow(absRel, 1.25) * 440 * Math.sign(clampedRel);
+            ball.spin = Math.max(-1200, Math.min(1200, edgeSpin + slicePower));
+            ball.fireEnergy = Math.min(1.0, 0.55 + paddleSpeedNorm * 0.3);
+            playSonicBoomSound();
+            playCheerSound();
+            spawnParticles(ball.x, ball.y, 26, "fire", sideDir);
+          } else {
+            ball.spin = 0;
+            ball.fireEnergy = 0;
+            playZigZagSound();
+            playCheerSound();
+          }
+
           ball.speedMult = Math.min(2.65, ball.speedMult + 0.12);
-          shake = 14;
-          hitStop = 0.04;
-          playZigZagSound();
+          shake = 16;
+          hitStop = 0.045;
           if (ball.isLightning) {
             playElectricSound();
             spawnParticles(ball.x, ball.y, 18, "electric", sideDir);
@@ -1024,6 +1139,8 @@
           ball.speedMult = Math.min(2.65, ball.speedMult + 0.065 + (ball.fireEnergy > 0.5 ? 0.035 : 0));
         }
 
+        if (ball.speedMult > maxSpeedMult) maxSpeedMult = ball.speedMult;
+
         const speed = ball.baseSpeed * ball.speedMult;
         ball.vx = Math.cos(angle) * speed * sideDir;
         ball.vy = Math.sin(angle) * speed;
@@ -1038,6 +1155,20 @@
         const gpState = updateGamepadBadges();
         const gp1 = gpState.gp1;
         const gp2 = gpState.gp2;
+
+        // 打完一局後，按 Gamepad 任意鍵即可重新開始（保留 0.6 秒避免誤觸）
+        if (gameOver && performance.now() - gameOverAt > 600) {
+          const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+          for (let i = 0; i < pads.length; i++) {
+            const pad = pads[i];
+            if (pad && pad.buttons && pad.buttons.some(b => b && b.pressed)) {
+              resetGame();
+              running = true;
+              overlay.classList.add("hidden");
+              return;
+            }
+          }
+        }
 
         // 連線客機：只負責把自己的「左側控制」傳給主機，並顯示主機同步過來的鏡像畫面
         if (isOnline && !isHost) {
@@ -1149,6 +1280,13 @@
             ball.zigDir *= -1;
             spawnParticles(ball.x, ball.y, 6, "zigzag");
           }
+          // 若變幻球帶有擦邊 Curve Ball buff，基礎垂直速度會同時受到旋轉弧線影響
+          if (Math.abs(ball.spin) > 10) {
+            ball.zigBaseVy += ball.spin * dt * 0.85;
+            const maxBaseVy = ball.baseSpeed * ball.speedMult * 1.1;
+            if (ball.zigBaseVy > maxBaseVy) ball.zigBaseVy = maxBaseVy;
+            if (ball.zigBaseVy < -maxBaseVy) ball.zigBaseVy = -maxBaseVy;
+          }
           // 變幻球 + 閃電球時，波幅漸漸加大，最多增加 10% (1.10)
           if (ball.isLightning) {
             ball.zigAmpBoost = Math.min(1.10, ball.zigAmpBoost + dt * 0.08);
@@ -1219,6 +1357,7 @@
           rightPaddle.score++;
           leftPaddle.stunTimer = 0;
           rightPaddle.stunTimer = 0;
+          currentRally = 0;
           playTone(180, 0.25, "sawtooth", 0.14);
           shake = 10;
           if (!checkWin()) resetBall(-1);
@@ -1226,6 +1365,7 @@
           leftPaddle.score++;
           leftPaddle.stunTimer = 0;
           rightPaddle.stunTimer = 0;
+          currentRally = 0;
           playTone(180, 0.25, "sawtooth", 0.14);
           shake = 10;
           if (!checkWin()) resetBall(1);
