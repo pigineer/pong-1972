@@ -61,4 +61,3 @@
 ## 🚀 本機執行與更新
 
 * 本專案為單檔 HTML（`index.html`），下載後直接用 Chrome / Safari / Edge 雙擊打開即可離線遊玩單人與雙人本機模式（連線對打需網路以建立 WebRTC 連線）。
-* 透過 GitHub Pages 部署，只需將最新檔案命名為 `index.html` 上傳至 `main` 分支即可自動更新。
